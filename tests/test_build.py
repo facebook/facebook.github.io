@@ -7,7 +7,8 @@ import threading
 import unittest
 from html.parser import HTMLParser
 from http.server import ThreadingHTTPServer
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
@@ -142,8 +143,11 @@ class BuildTest(unittest.TestCase):
                 self.assertEqual((self.output / "watchman/index.html").read_bytes(), original)
         self.projects[0]["prefix"] = "watchman"
         self.projects[0]["routes"] = ["a.html", "a.html/child"]
-        with self.assertRaisesRegex(ValueError, "collision"):
-            self.run_build()
+        # Generated names always use forward slashes, even when the build is
+        # running on Windows where pathlib.Path would format parents with \\.
+        with patch.object(build, "Path", PureWindowsPath):
+            with self.assertRaisesRegex(ValueError, "collision"):
+                self.run_build()
         self.assertEqual((self.output / "watchman/index.html").read_bytes(), original)
 
     def test_invalid_routes(self):

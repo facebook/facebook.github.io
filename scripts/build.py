@@ -8,7 +8,7 @@ import html
 import json
 import re
 import shutil
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -167,7 +167,8 @@ def build(config: Path, output: Path) -> dict[str, int]:
     if set(files) & support:
         raise ValueError("redirect path conflicts with a support file")
     for name in names:
-        for parent in Path(name).parents:
+        # Keep parents in the same slash-separated format as the generated names.
+        for parent in PurePosixPath(name).parents:
             if str(parent) in names:
                 raise ValueError(f"file/directory output collision: {parent} and {name}")
 
